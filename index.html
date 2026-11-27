@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="FUEL.LOG">
 <meta name="theme-color" content="#090a0d">
 <title>FUEL.LOG // FAMILY GARAGE &amp; BIFUEL</title>
@@ -42,42 +42,46 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-html, body {
+  html {
+    background: var(--bg-base);
+    height: 100%;
+  }
+
+  body {
     background: var(--bg-base);
     color: var(--text-main);
     font-family: var(--font-sans);
     font-size: 14px;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    overscroll-behavior: none;
-    position: fixed;
-    inset: 0;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    display: flex;
+    flex-direction: column;
+    overscroll-behavior-y: none;
   }
 
   .app-shell {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    flex: 1;
     display: flex;
     flex-direction: column;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
     background: var(--bg-base);
     padding-left: var(--safe-left);
     padding-right: var(--safe-right);
   }
 
+  /* TOPBAR FISSA IN ALTO */
   .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
-    padding: calc(var(--safe-top) + 8px) 12px 10px;
+    padding: calc(var(--safe-top) + 10px) 12px 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    flex-shrink: 0;
   }
 
   .brand-cluster {
@@ -122,11 +126,9 @@ html, body {
     outline: none;
   }
 
-  /* SCROLL CONTENT */
+  /* SCROLL CONTENT NATIVO */
   .scroll-area {
     flex: 1;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
     padding: 12px 12px 24px;
     display: flex;
     flex-direction: column;
@@ -233,7 +235,7 @@ html, body {
     border: 1px solid var(--border);
     color: var(--text-main);
     font-family: var(--font-mono);
-    font-size: 16px; /* 16px esatti impediscono lo zoom automatico di Safari iOS */
+    font-size: 16px;
     padding: 10px;
     width: 100%;
     outline: none;
@@ -362,14 +364,16 @@ html, body {
     display: none;
   }
 
-  /* BOTTOM BAR CALIBRATA PER HOME INDICATOR IPHONE */
+  /* BOTTOM BAR STICKY FINO AL BORDO INFERIORE */
   .bottom-nav {
+    position: sticky;
+    bottom: 0;
+    z-index: 100;
     background: var(--bg-panel);
     border-top: 1px solid var(--border);
-    padding-bottom: calc(var(--safe-bottom) + 4px);
+    padding-bottom: max(var(--safe-bottom), 8px);
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    flex-shrink: 0;
   }
 
   .bnav-btn {
@@ -381,7 +385,7 @@ html, body {
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    padding: 9px 4px 6px;
+    padding: 10px 4px 6px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -418,7 +422,7 @@ html, body {
     border: 1px solid var(--accent);
     display: flex;
     flex-direction: column;
-    max-height: 85dvh;
+    max-height: 85vh;
   }
 
   .user-card {
@@ -437,7 +441,7 @@ html, body {
 
   .toast {
     position: fixed;
-    top: calc(max(var(--safe-top), 12px) + 56px);
+    top: calc(var(--safe-top) + 56px);
     left: 12px;
     right: 12px;
     background: var(--bg-elevated);
@@ -785,9 +789,6 @@ html, body {
 </div>
 
 <script>
-  // ============================================================================
-  // 1. STORAGE MULTI-UTENTE (INDEXEDDB + LOCALSTORAGE MIRROR PER IOS SAFARI)
-  // ============================================================================
   const DB_NAME = "FuelLogFamilyDB_v1";
   const DB_VERSION = 1;
   const LS_KEY = "FuelLogFamilyMirror_v1";
@@ -795,7 +796,7 @@ html, body {
   let idb = null;
   let rootData = {
     activeUserId: null,
-    users: [] // { id, name, nextId, vehicles: [], refuels: [], maintenance: [], deadlines: [] }
+    users: []
   };
   let activeVehicleId = null;
 
@@ -822,7 +823,6 @@ html, body {
 
   async function loadRootData() {
     let loaded = null;
-
     if (idb) {
       loaded = await new Promise((resolve) => {
         try {
@@ -835,14 +835,12 @@ html, body {
         }
       });
     }
-
     if (!loaded) {
       try {
         const raw = window.localStorage.getItem(LS_KEY);
         if (raw) loaded = JSON.parse(raw);
       } catch (e) {}
     }
-
     if (loaded && Array.isArray(loaded.users)) {
       rootData = loaded;
     }
@@ -852,7 +850,6 @@ html, body {
     try {
       window.localStorage.setItem(LS_KEY, JSON.stringify(rootData));
     } catch (e) {}
-
     if (idb) {
       try {
         const tx = idb.transaction("app_state", "readwrite");
@@ -871,9 +868,6 @@ html, body {
     return u;
   }
 
-  // ============================================================================
-  // 2. GESTIONE UTENTI (SENZA PASSWORD, SOLO NOME)
-  // ============================================================================
   function openUserModal(force = false) {
     const modal = document.getElementById("user-modal");
     const closeBtn = document.getElementById("close-user-modal-btn");
@@ -968,9 +962,6 @@ html, body {
     });
   }
 
-  // ============================================================================
-  // 3. UI HELPERS
-  // ============================================================================
   function confirmTwoStep(btn, onConfirm) {
     if (btn.dataset.armed === "1") {
       btn.dataset.armed = "0";
@@ -1008,6 +999,7 @@ html, body {
     btn.classList.add("active");
     document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
     document.getElementById("view-" + viewId).classList.add("active");
+    window.scrollTo(0, 0);
     if (viewId === "refuels") renderDashboard();
   }
 
@@ -1019,9 +1011,6 @@ html, body {
     }
   }
 
-  // ============================================================================
-  // 4. SINCRONIZZAZIONE VEICOLI & DASHBOARD PER L'UTENTE ATTIVO
-  // ============================================================================
   function syncAllUI() {
     const user = getActiveUser();
     if (!user) return;
@@ -1326,9 +1315,6 @@ html, body {
     ctx.fillText("■ €/L", 110, 18);
   }
 
-  // ============================================================================
-  // 5. CRUD OPERATIONS PER UTENTE CORRENTE
-  // ============================================================================
   async function saveRefuel() {
     const user = getActiveUser();
     if (!user) return;
@@ -1493,9 +1479,6 @@ html, body {
     });
   }
 
-  // ============================================================================
-  // 6. BACKUP & RESTORE JSON PROFILO CORRENTE
-  // ============================================================================
   function exportBackupJson() {
     const user = getActiveUser();
     if (!user) return;
@@ -1553,9 +1536,6 @@ html, body {
     ev.target.value = "";
   }
 
-  // ============================================================================
-  // 7. SERVICE WORKER & INIT
-  // ============================================================================
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
