@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FUEL.LOG">
+<meta name="theme-color" content="#090a0d">
+<title>FUEL.LOG // FAMILY GARAGE &amp; BIFUEL</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%23090a0d'/%3E%3Crect x='14' y='14' width='152' height='152' fill='none' stroke='%2300d2ff' stroke-width='6'/%3E%3Ctext x='90' y='84' fill='%23f1f5f9' font-family='monospace' font-size='28' font-weight='bold' text-anchor='middle'%3EFUEL%3C/text%3E%3Ctext x='90' y='118' fill='%2300d2ff' font-family='monospace' font-size='24' font-weight='bold' text-anchor='middle'%3E.LOG%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg-base: #090a0d;
+    --bg-panel: #101318;
+    --bg-elevated: #171c24;
+    --border: #262d38;
+    --text-main: #f1f5f9;
+    --text-muted: #7c8798;
+    --accent: #00d2ff;
+    --accent-dim: rgba(0, 210, 255, 0.12);
+    --success: #10b981;
+    --success-dim: rgba(16, 185, 129, 0.12);
+    --warn: #f59e0b;
+    --warn-dim: rgba(245, 158, 11, 0.12);
+    --danger: #ef4444;
+    --danger-dim: rgba(239, 68, 68, 0.12);
+    --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', sans-serif;
+    --font-mono: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    border-radius: 0 !important;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg-base);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+
+  /* TOPBAR CALIBRATA PER DYNAMIC ISLAND / NOTCH */
+  .topbar {
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    padding: calc(max(var(--safe-top), 12px) + 6px) 12px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .brand-cluster {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .brand-name {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .user-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    background: var(--accent-dim);
+    padding: 5px 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    max-width: 115px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .veh-select {
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 6px 8px;
+    max-width: 165px;
+    min-width: 110px;
+    outline: none;
+  }
+
+  /* SCROLL CONTENT */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 12px 12px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tab-view {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tab-view.active {
+    display: flex;
+  }
+
+  /* KPI 2x2 */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .kpi-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .kpi-lbl {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .kpi-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  /* PANELS & FORMS */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-head {
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    padding: 9px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .panel-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  input, select {
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 16px; /* 16px esatti impediscono lo zoom automatico di Safari iOS */
+    padding: 10px;
+    width: 100%;
+    outline: none;
+    appearance: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+  }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-main);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .btn:active {
+    opacity: 0.8;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+  }
+
+  .btn-danger {
+    background: var(--danger-dim);
+    border-color: var(--danger);
+    color: var(--danger);
+  }
+
+  .btn-danger.confirming {
+    background: var(--danger);
+    color: #000;
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 10px;
+  }
+
+  .record-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .record-item {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .record-item:last-child {
+    border-bottom: none;
+  }
+
+  .rec-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+  }
+
+  .rec-mid {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 6px;
+    border: 1px solid var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .badge-ok {
+    border-color: var(--success);
+    background: var(--success-dim);
+    color: var(--success);
+  }
+
+  .badge-warn {
+    border-color: var(--warn);
+    background: var(--warn-dim);
+    color: var(--warn);
+  }
+
+  .badge-danger {
+    border-color: var(--danger);
+    background: var(--danger-dim);
+    color: var(--danger);
+  }
+
+  canvas {
+    width: 100%;
+    height: 185px;
+    display: block;
+    background: var(--bg-base);
+  }
+
+  .alert-box {
+    background: var(--danger-dim);
+    border: 1px solid var(--danger);
+    color: var(--danger);
+    padding: 9px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    display: none;
+  }
+
+  /* BOTTOM BAR CALIBRATA PER HOME INDICATOR IPHONE */
+  .bottom-nav {
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+    padding-bottom: max(var(--safe-bottom), 6px);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    flex-shrink: 0;
+  }
+
+  .bnav-btn {
+    background: transparent;
+    border: none;
+    border-top: 3px solid transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 9px 4px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+
+  .bnav-btn.active {
+    color: var(--accent);
+    border-top-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* MODAL SELEZIONE / CREAZIONE UTENTE */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 10, 13, 0.94);
+    z-index: 10000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 420px;
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
+    display: flex;
+    flex-direction: column;
+    max-height: 85dvh;
+  }
+
+  .user-card {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+  }
+
+  .user-card.active-user {
+    background: var(--accent-dim);
+    border-left: 3px solid var(--accent);
+  }
+
+  .toast {
+    position: fixed;
+    top: calc(max(var(--safe-top), 12px) + 56px);
+    left: 12px;
+    right: 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--accent);
+    color: var(--text-main);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 10px 14px;
+    z-index: 9999;
+    text-align: center;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand-cluster">
+      <span class="brand-name">FUEL.LOG</span>
+      <button class="user-pill" id="active-user-btn" onclick="openUserModal()">👤 UTENTE</button>
+    </div>
+    <select class="veh-select" id="veh-select" onchange="onSelectVehicle()"></select>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- CONTENUTO SCORREVOLE -->
+  <main class="scroll-area">
+    <div class="alert-box" id="alert-banner"></div>
+
+    <!-- KPI SUMMARY -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-lbl">Odometro</div>
+        <div class="kpi-val" id="kpi-odo">0 km</div>
+        <div class="kpi-sub" id="kpi-tracked">+0 km</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Media GPL</div>
+        <div class="kpi-val" style="color:var(--success);" id="kpi-gpl">0.00 km/l</div>
+        <div class="kpi-sub" id="kpi-gpl-eur">0.00 €/100km</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Media Benzina/D</div>
+        <div class="kpi-val" style="color:var(--accent);" id="kpi-ben">0.00 km/l</div>
+        <div class="kpi-sub" id="kpi-ben-eur">0.00 €/100km</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Costo TCO</div>
+        <div class="kpi-val" style="color:var(--warn);" id="kpi-tco">0.000 €/km</div>
+        <div class="kpi-sub" id="kpi-tot">0.00 €</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: RIFORNIMENTI -->
+    <section class="tab-view active" id="view-refuels">
+      <div class="panel">
+        <div class="panel-head">
+          <span>+ Registra Rifornimento</span>
+          <span style="color:var(--accent);">PIENO-SU-PIENO</span>
+        </div>
+        <div class="panel-body">
+          <div class="row-2">
+            <div class="field">
+              <label>Data</label>
+              <input type="date" id="rf-date">
+            </div>
+            <div class="field">
+              <label>Odometro (km)</label>
+              <input type="number" inputmode="numeric" id="rf-odo" placeholder="Es. 1450">
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Carburante</label>
+              <select id="rf-type">
+                <option value="GPL" selected>GPL</option>
+                <option value="BENZINA">BENZINA</option>
+                <option value="DIESEL">DIESEL</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Tipo Pieno</label>
+              <select id="rf-full">
+                <option value="1" selected>Pieno 100%</option>
+                <option value="0">Parziale</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Litri (L)</label>
+              <input type="text" inputmode="decimal" id="rf-liters" placeholder="32.50" oninput="autoCalcCost()">
+            </div>
+            <div class="field">
+              <label>Prezzo €/L</label>
+              <input type="text" inputmode="decimal" id="rf-ppl" placeholder="0.689" oninput="autoCalcCost()">
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div class="field">
+              <label>Totale (€)</label>
+              <input type="text" inputmode="decimal" id="rf-total" placeholder="22.39">
+            </div>
+            <div class="field">
+              <label>Distributore</label>
+              <input type="text" id="rf-station" placeholder="Es. ENI">
+            </div>
+          </div>
+
+          <button class="btn btn-primary" onclick="saveRefuel()">SALVA RIFORNIMENTO</button>
+        </div>
+      </div>
+
+      <!-- GRAFICO TREND -->
+      <div class="panel">
+        <div class="panel-head">
+          <span>Trend Consumi &amp; Prezzo</span>
+          <select id="chart-fuel" onchange="renderDashboard()" style="width:auto; padding:4px 8px; font-size:12px;">
+            <option value="GPL" selected>GPL</option>
+            <option value="BENZINA">BENZINA</option>
+            <option value="DIESEL">DIESEL</option>
+          </select>
+        </div>
+        <div style="padding:10px;">
+          <canvas id="trend-canvas" width="700" height="185"></canvas>
+        </div>
+      </div>
+
+      <!-- LISTA RIFORNIMENTI -->
+      <div class="panel">
+        <div class="panel-head">
+          <span>Storico Rifornimenti</span>
+          <span id="ref-count-lbl">0</span>
+        </div>
+        <div class="record-list" id="refuels-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TAGLIANDI & GOMME -->
+    <section class="tab-view" id="view-maint">
+      <div class="panel">
+        <div class="panel-head"><span>+ Nuovo Intervento</span></div>
+        <div class="panel-body">
+          <div class="row-2">
+            <div class="field">
+              <label>Data</label>
+              <input type="date" id="mt-date">
+            </div>
+            <div class="field">
+              <label>Odometro (km)</label>
+              <input type="number" inputmode="numeric" id="mt-odo" placeholder="15000">
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Categoria</label>
+              <select id="mt-cat">
+                <option value="TAGLIANDO">TAGLIANDO</option>
+                <option value="GOMME">GOMME</option>
+                <option value="IMPIANTO_GPL">FILTRI GPL</option>
+                <option value="FRENI">FRENI</option>
+                <option value="ALTRO">ALTRO</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Costo (€)</label>
+              <input type="text" inputmode="decimal" id="mt-cost" placeholder="180.00">
+            </div>
+          </div>
+          <div class="field">
+            <label>Descrizione Intervento</label>
+            <input type="text" id="mt-desc" placeholder="Es. Tagliando 15.000 km + filtro GPL">
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Prossimo (km)</label>
+              <input type="number" inputmode="numeric" id="mt-next" placeholder="30000">
+            </div>
+            <div class="field">
+              <label>Officina</label>
+              <input type="text" id="mt-shop" placeholder="Officina">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveMaint()">REGISTRA INTERVENTO</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>Libretto Manutenzioni</span>
+          <span id="maint-tot-lbl" style="color:var(--warn);">0.00 €</span>
+        </div>
+        <div class="record-list" id="maint-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SCADENZE -->
+    <section class="tab-view" id="view-deadlines">
+      <div class="panel">
+        <div class="panel-head"><span>+ Nuova Scadenza</span></div>
+        <div class="panel-body">
+          <div class="row-2">
+            <div class="field">
+              <label>Tipo</label>
+              <select id="dl-cat">
+                <option value="BOLLO">BOLLO AUTO</option>
+                <option value="ASSICURAZIONE">RCA ASSICURAZIONE</option>
+                <option value="REVISIONE">REVISIONE</option>
+                <option value="BOMBOLA_GPL">BOMBOLA GPL (10 ANNI)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Scadenza</label>
+              <input type="date" id="dl-date">
+            </div>
+          </div>
+          <div class="field">
+            <label>Titolo</label>
+            <input type="text" id="dl-title" placeholder="Es. Bollo Auto">
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Importo (€)</label>
+              <input type="text" inputmode="decimal" id="dl-cost" placeholder="175.00">
+            </div>
+            <div class="field">
+              <label>Rinnovo (Mesi)</label>
+              <select id="dl-rec">
+                <option value="6">6 Mesi</option>
+                <option value="12" selected>12 Mesi</option>
+                <option value="24">24 Mesi</option>
+                <option value="48">48 Mesi</option>
+                <option value="120">120 Mesi</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveDeadline()">AGGIUNGI SCADENZA</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span>Scadenzario Veicolo</span></div>
+        <div class="record-list" id="deadlines-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GARAGE & UTENTI -->
+    <section class="tab-view" id="view-garage">
+      <div class="panel">
+        <div class="panel-head">
+          <span>Profilo Utente Attivo</span>
+          <button class="btn btn-sm" onclick="openUserModal()">CAMBIA / NUOVO UTENTE</button>
+        </div>
+        <div class="panel-body">
+          <div style="font-size:12px; color:var(--text-muted); line-height:1.45;">
+            Profilo corrente: <strong style="color:var(--accent);" id="garage-user-lbl">-</strong>. Ogni utente dispone del proprio garage, rifornimenti e backup separati sul dispositivo.
+          </div>
+          <div class="row-2">
+            <button class="btn btn-primary" onclick="exportBackupJson()">ESPORTA BACKUP .JSON</button>
+            <button class="btn" onclick="document.getElementById('import-file').click()">IMPORTA .JSON</button>
+          </div>
+          <input type="file" id="import-file" accept=".json,application/json" style="display:none;" onchange="importBackupJson(event)">
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span>+ Aggiungi Veicolo</span></div>
+        <div class="panel-body">
+          <div class="field">
+            <label>Modello</label>
+            <input type="text" id="vh-name" placeholder="Es. Hyundai i20 1.0 T-GDI GPL">
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Targa</label>
+              <input type="text" id="vh-plate" placeholder="AA000BB">
+            </div>
+            <div class="field">
+              <label>Km Iniziali</label>
+              <input type="number" inputmode="numeric" id="vh-odo" value="0">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="addVehicle()">AGGIUNGI AL GARAGE</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span>Veicoli nel Garage</span>
+          <span style="color:var(--text-muted);">2 TOCCHI PER ELIMINARE</span>
+        </div>
+        <div class="record-list" id="vehicles-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <button class="bnav-btn active" onclick="switchView('refuels', this)">
+      <span>⛽</span>
+      <span>Pieni</span>
+    </button>
+    <button class="bnav-btn" onclick="switchView('maint', this)">
+      <span>🔧</span>
+      <span>Tagliandi</span>
+    </button>
+    <button class="bnav-btn" onclick="switchView('deadlines', this)">
+      <span>📅</span>
+      <span>Scadenze</span>
+    </button>
+    <button class="bnav-btn" onclick="switchView('garage', this)">
+      <span>🚗</span>
+      <span>Garage</span>
+    </button>
+  </nav>
+</div>
+
+<!-- MODAL SELEZIONE / CREAZIONE PROFILO UTENTE -->
+<div class="modal-backdrop" id="user-modal">
+  <div class="modal-box">
+    <div class="panel-head">
+      <span>SELEZIONA O CREA PROFILO</span>
+      <button class="btn btn-sm" id="close-user-modal-btn" onclick="closeUserModal()">CHIUDI</button>
+    </div>
+    <div class="panel-body" style="overflow-y:auto;">
+      <div style="font-size:12px; color:var(--text-muted);">
+        Scegli il tuo profilo oppure inserisci il tuo nome per creare un garage personale separato:
+      </div>
+      <div class="row-2" style="grid-template-columns: 1.6fr 1fr;">
+        <input type="text" id="new-user-name" placeholder="Il tuo Nome (es. Simone)">
+        <button class="btn btn-primary" onclick="createUserProfile()">+ CREA</button>
+      </div>
+      <div class="panel" style="margin-top:4px;">
+        <div class="panel-head"><span>Profili Salvati</span></div>
+        <div id="users-list-container"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============================================================================
+  // 1. STORAGE MULTI-UTENTE (INDEXEDDB + LOCALSTORAGE MIRROR PER IOS SAFARI)
+  // ============================================================================
+  const DB_NAME = "FuelLogFamilyDB_v1";
+  const DB_VERSION = 1;
+  const LS_KEY = "FuelLogFamilyMirror_v1";
+
+  let idb = null;
+  let rootData = {
+    activeUserId: null,
+    users: [] // { id, name, nextId, vehicles: [], refuels: [], maintenance: [], deadlines: [] }
+  };
+  let activeVehicleId = null;
+
+  function openIDB() {
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = e => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains("app_state")) {
+            d.createObjectStore("app_state", { keyPath: "key" });
+          }
+        };
+        req.onsuccess = e => {
+          idb = e.target.result;
+          resolve(idb);
+        };
+        req.onerror = () => resolve(null);
+      } catch (err) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function loadRootData() {
+    let loaded = null;
+
+    if (idb) {
+      loaded = await new Promise((resolve) => {
+        try {
+          const tx = idb.transaction("app_state", "readonly");
+          const req = tx.objectStore("app_state").get("root");
+          req.onsuccess = () => resolve(req.result ? req.result.value : null);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    if (!loaded) {
+      try {
+        const raw = window.localStorage.getItem(LS_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (e) {}
+    }
+
+    if (loaded && Array.isArray(loaded.users)) {
+      rootData = loaded;
+    }
+  }
+
+  async function persistRootData() {
+    try {
+      window.localStorage.setItem(LS_KEY, JSON.stringify(rootData));
+    } catch (e) {}
+
+    if (idb) {
+      try {
+        const tx = idb.transaction("app_state", "readwrite");
+        tx.objectStore("app_state").put({ key: "root", value: rootData });
+      } catch (e) {}
+    }
+  }
+
+  function getActiveUser() {
+    if (!rootData.users.length) return null;
+    let u = rootData.users.find(x => x.id === rootData.activeUserId);
+    if (!u) {
+      u = rootData.users[0];
+      rootData.activeUserId = u.id;
+    }
+    return u;
+  }
+
+  // ============================================================================
+  // 2. GESTIONE UTENTI (SENZA PASSWORD, SOLO NOME)
+  // ============================================================================
+  function openUserModal(force = false) {
+    const modal = document.getElementById("user-modal");
+    const closeBtn = document.getElementById("close-user-modal-btn");
+    closeBtn.style.display = (force && !rootData.users.length) ? "none" : "inline-block";
+    renderUsersList();
+    modal.classList.add("open");
+  }
+
+  function closeUserModal() {
+    if (!rootData.users.length) {
+      showToast("CREA ALMENO UN PROFILO PER INIZIARE.");
+      return;
+    }
+    document.getElementById("user-modal").classList.remove("open");
+  }
+
+  function renderUsersList() {
+    const container = document.getElementById("users-list-container");
+    if (!rootData.users.length) {
+      container.innerHTML = `<div style="padding:12px; color:var(--text-muted); font-family:var(--font-mono); font-size:12px;">Nessun profilo presente. Inserisci il tuo nome qui sopra.</div>`;
+      return;
+    }
+    container.innerHTML = rootData.users.map(u => {
+      const isAct = u.id === rootData.activeUserId;
+      return `
+        <div class="user-card ${isAct ? "active-user" : ""}">
+          <div>
+            <strong>${u.name}</strong>
+            <div style="font-size:11px; color:var(--text-muted);">${u.vehicles.length} veicoli • ${u.refuels.length} pieni</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm ${isAct ? "btn-primary" : ""}" onclick="switchUser(${u.id})">${isAct ? "ATTIVO" : "ENTRA"}</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteUserProfile(this, ${u.id})">DEL</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function createUserProfile() {
+    const inp = document.getElementById("new-user-name");
+    const name = inp.value.trim();
+    if (!name) {
+      showToast("INSERISCI UN NOME UTENTE.");
+      return;
+    }
+    const newId = Date.now();
+    const newUser = {
+      id: newId,
+      name,
+      nextId: 2,
+      vehicles: [{ id: 1, name: `Auto di ${name}`, plate: "", initial_odo: 0 }],
+      refuels: [],
+      maintenance: [],
+      deadlines: []
+    };
+    rootData.users.push(newUser);
+    rootData.activeUserId = newId;
+    activeVehicleId = 1;
+    inp.value = "";
+    await persistRootData();
+    document.getElementById("user-modal").classList.remove("open");
+    syncAllUI();
+    showToast(`BENVENUTO, ${name.toUpperCase()}!`);
+  }
+
+  async function switchUser(uid) {
+    rootData.activeUserId = uid;
+    activeVehicleId = null;
+    await persistRootData();
+    document.getElementById("user-modal").classList.remove("open");
+    syncAllUI();
+    const u = getActiveUser();
+    if (u) showToast(`PROFILO: ${u.name.toUpperCase()}`);
+  }
+
+  function deleteUserProfile(btn, uid) {
+    if (rootData.users.length <= 1) {
+      showToast("DEVE RIMANERE ALMENO UN PROFILO.");
+      return;
+    }
+    confirmTwoStep(btn, async () => {
+      rootData.users = rootData.users.filter(u => u.id !== uid);
+      if (rootData.activeUserId === uid) {
+        rootData.activeUserId = rootData.users[0].id;
+        activeVehicleId = null;
+      }
+      await persistRootData();
+      renderUsersList();
+      syncAllUI();
+      showToast("PROFILO ELIMINATO.");
+    });
+  }
+
+  // ============================================================================
+  // 3. UI HELPERS
+  // ============================================================================
+  function confirmTwoStep(btn, onConfirm) {
+    if (btn.dataset.armed === "1") {
+      btn.dataset.armed = "0";
+      onConfirm();
+      return;
+    }
+    btn.dataset.armed = "1";
+    const origText = btn.textContent;
+    btn.textContent = "CONFERMA?";
+    btn.classList.add("confirming");
+    setTimeout(() => {
+      if (btn && btn.dataset.armed === "1") {
+        btn.dataset.armed = "0";
+        btn.textContent = origText;
+        btn.classList.remove("confirming");
+      }
+    }, 3000);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.style.display = "block";
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => { t.style.display = "none"; }, 2800);
+  }
+
+  function parseNum(val) {
+    if (val === null || val === undefined || val === "") return NaN;
+    return parseFloat(String(val).replace(",", "."));
+  }
+
+  function switchView(viewId, btn) {
+    document.querySelectorAll(".bnav-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+    document.getElementById("view-" + viewId).classList.add("active");
+    if (viewId === "refuels") renderDashboard();
+  }
+
+  function autoCalcCost() {
+    const l = parseNum(document.getElementById("rf-liters").value);
+    const p = parseNum(document.getElementById("rf-ppl").value);
+    if (!isNaN(l) && !isNaN(p)) {
+      document.getElementById("rf-total").value = (l * p).toFixed(2);
+    }
+  }
+
+  // ============================================================================
+  // 4. SINCRONIZZAZIONE VEICOLI & DASHBOARD PER L'UTENTE ATTIVO
+  // ============================================================================
+  function syncAllUI() {
+    const user = getActiveUser();
+    if (!user) return;
+
+    document.getElementById("active-user-btn").textContent = `👤 ${user.name}`;
+    document.getElementById("garage-user-lbl").textContent = user.name;
+
+    if (!user.vehicles.length) {
+      user.vehicles.push({ id: user.nextId++, name: `Auto di ${user.name}`, plate: "", initial_odo: 0 });
+      persistRootData();
+    }
+    if (!activeVehicleId || !user.vehicles.some(v => v.id === activeVehicleId)) {
+      activeVehicleId = user.vehicles[0].id;
+    }
+
+    const sel = document.getElementById("veh-select");
+    sel.innerHTML = user.vehicles.map(v =>
+      `<option value="${v.id}">${v.name}${v.plate ? " [" + v.plate + "]" : ""}</option>`
+    ).join("");
+    sel.value = activeVehicleId;
+
+    document.getElementById("vehicles-list").innerHTML = user.vehicles.map(v => `
+      <div class="record-item">
+        <div class="rec-top">
+          <strong>${v.name}</strong>
+          <span class="badge">${v.plate || "NO TARGA"}</span>
+        </div>
+        <div class="rec-mid">
+          <span>Km iniziali: ${(v.initial_odo || 0).toLocaleString("it-IT")}</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" onclick="selectVehicle(${v.id})">ATTIVO</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteVehicle(this, ${v.id})">ELIMINA</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    renderDashboard();
+  }
+
+  function selectVehicle(vid) {
+    activeVehicleId = vid;
+    syncAllUI();
+    showToast("VEICOLO ATTIVO AGGIORNATO.");
+  }
+
+  function onSelectVehicle() {
+    activeVehicleId = parseInt(document.getElementById("veh-select").value, 10);
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    const user = getActiveUser();
+    if (!user) return;
+    const veh = user.vehicles.find(v => v.id === activeVehicleId);
+    if (!veh) return;
+
+    const allRefuels = user.refuels
+      .filter(r => r.vehicle_id === activeVehicleId)
+      .sort((a, b) => a.refuel_date.localeCompare(b.refuel_date) || a.odometer - b.odometer || a.id - b.id);
+
+    const allMaint = user.maintenance
+      .filter(m => m.vehicle_id === activeVehicleId)
+      .sort((a, b) => b.service_date.localeCompare(a.service_date) || b.odometer - a.odometer);
+
+    const allDeadlines = user.deadlines
+      .filter(d => d.vehicle_id === activeVehicleId)
+      .sort((a, b) => a.due_date.localeCompare(b.due_date));
+
+    const lastFullOdo = {};
+    const pendLit = {};
+    const pendCost = {};
+    const validSegs = { GPL: [], BENZINA: [], DIESEL: [] };
+
+    let totalFuelCost = 0;
+    let maxOdo = veh.initial_odo || 0;
+    let minOdo = null;
+
+    const enriched = allRefuels.map(r => {
+      const rec = { ...r };
+      const ft = rec.fuel_type;
+      if (rec.odometer > maxOdo) maxOdo = rec.odometer;
+      if (minOdo === null || rec.odometer < minOdo) minOdo = rec.odometer;
+
+      totalFuelCost += rec.total_cost;
+      rec.delta_km = null;
+      rec.km_l = null;
+      rec.eur_100 = null;
+      rec.status = "PARZIALE";
+
+      if (lastFullOdo[ft] === undefined) {
+        if (rec.full_tank) {
+          lastFullOdo[ft] = rec.odometer;
+          pendLit[ft] = 0;
+          pendCost[ft] = 0;
+          rec.status = "BASE PIENO";
+        }
+      } else {
+        const accL = (pendLit[ft] || 0) + rec.liters;
+        const accC = (pendCost[ft] || 0) + rec.total_cost;
+        if (rec.full_tank) {
+          const dKm = rec.odometer - lastFullOdo[ft];
+          if (dKm > 0 && accL > 0) {
+            rec.delta_km = dKm;
+            rec.km_l = dKm / accL;
+            rec.eur_100 = (accC / dKm) * 100;
+            rec.status = "PIENO OK";
+            validSegs[ft].push({
+              date: rec.refuel_date,
+              km_l: rec.km_l,
+              price: rec.price_per_liter,
+              dKm,
+              liters: accL,
+              cost: accC
+            });
+          }
+          lastFullOdo[ft] = rec.odometer;
+          pendLit[ft] = 0;
+          pendCost[ft] = 0;
+        } else {
+          pendLit[ft] = accL;
+          pendCost[ft] = accC;
+          rec.status = "PARZIALE (+ACC)";
+        }
+      }
+      return rec;
+    });
+
+    const summarizeFuel = ft => {
+      const segs = validSegs[ft] || [];
+      if (!segs.length) return { kml: 0, eur100: 0 };
+      const sumKm = segs.reduce((a, b) => a + b.dKm, 0);
+      const sumL = segs.reduce((a, b) => a + b.liters, 0);
+      const sumC = segs.reduce((a, b) => a + b.cost, 0);
+      return { kml: sumKm / sumL, eur100: (sumC / sumKm) * 100 };
+    };
+
+    const gplSum = summarizeFuel("GPL");
+    const benSum = validSegs.BENZINA.length ? summarizeFuel("BENZINA") : summarizeFuel("DIESEL");
+
+    allMaint.forEach(m => { if (m.odometer > maxOdo) maxOdo = m.odometer; });
+    const totalMaintCost = allMaint.reduce((a, b) => a + b.cost, 0);
+    const totalDeadCost = allDeadlines.reduce((a, b) => a + b.cost, 0);
+
+    let baseOdo = veh.initial_odo || 0;
+    if (minOdo !== null && (baseOdo === 0 || minOdo < baseOdo)) baseOdo = minOdo;
+    const trackedKm = Math.max(0, maxOdo - baseOdo);
+    const grandTotal = totalFuelCost + totalMaintCost + totalDeadCost;
+    const tco = trackedKm > 0 ? grandTotal / trackedKm : 0;
+
+    document.getElementById("kpi-odo").textContent = `${maxOdo.toLocaleString("it-IT")} km`;
+    document.getElementById("kpi-tracked").textContent = `TRACCIATI: +${trackedKm.toLocaleString("it-IT")} km`;
+    document.getElementById("kpi-gpl").textContent = `${gplSum.kml.toFixed(2)} km/l`;
+    document.getElementById("kpi-gpl-eur").textContent = `${gplSum.eur100.toFixed(2)} €/100km`;
+    document.getElementById("kpi-ben").textContent = `${benSum.kml.toFixed(2)} km/l`;
+    document.getElementById("kpi-ben-eur").textContent = `${benSum.eur100.toFixed(2)} €/100km`;
+    document.getElementById("kpi-tco").textContent = `${tco.toFixed(3)} €/km`;
+    document.getElementById("kpi-tot").textContent = `SPESA: ${grandTotal.toFixed(2)} €`;
+
+    document.getElementById("ref-count-lbl").textContent = `${enriched.length} RECORD`;
+    const refList = document.getElementById("refuels-list");
+    refList.innerHTML = enriched.length ? [...enriched].reverse().map(r => `
+      <div class="record-item">
+        <div class="rec-top">
+          <div>
+            <span class="badge ${r.fuel_type === "GPL" ? "badge-ok" : ""}">${r.fuel_type}</span>
+            <strong style="margin-left:6px;">${r.odometer.toLocaleString("it-IT")} km</strong>
+          </div>
+          <strong style="color:var(--accent);">${r.total_cost.toFixed(2)} €</strong>
+        </div>
+        <div class="rec-mid">
+          <span>${r.refuel_date} • ${r.liters.toFixed(2)} L @ ${r.price_per_liter.toFixed(3)} €</span>
+          <span>${r.km_l ? `<strong style="color:var(--success);">${r.km_l.toFixed(2)} km/l</strong> (${r.eur_100.toFixed(2)} €/100)` : r.status}</span>
+        </div>
+        <div class="rec-mid">
+          <span>${r.station || "Distributore n/d"} ${r.delta_km ? "(+" + r.delta_km + " km)" : ""}</span>
+          <button class="btn btn-danger btn-sm" onclick="delRefuel(this, ${r.id})">ELIMINA</button>
+        </div>
+      </div>
+    `).join("") : `<div class="record-item" style="color:var(--text-muted);">Nessun rifornimento registrato.</div>`;
+
+    document.getElementById("maint-tot-lbl").textContent = `${totalMaintCost.toFixed(2)} €`;
+    const mList = document.getElementById("maint-list");
+    mList.innerHTML = allMaint.length ? allMaint.map(m => `
+      <div class="record-item">
+        <div class="rec-top">
+          <span class="badge">${m.category}</span>
+          <strong style="color:var(--warn);">${m.cost.toFixed(2)} €</strong>
+        </div>
+        <div style="font-weight:600;">${m.description}</div>
+        <div class="rec-mid">
+          <span>${m.service_date} • ${m.odometer.toLocaleString("it-IT")} km ${m.next_odo ? "→ Next: " + m.next_odo : ""}</span>
+          <button class="btn btn-danger btn-sm" onclick="delMaint(this, ${m.id})">DEL</button>
+        </div>
+      </div>
+    `).join("") : `<div class="record-item" style="color:var(--text-muted);">Nessun intervento registrato.</div>`;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const urgents = [];
+
+    const dList = document.getElementById("deadlines-list");
+    dList.innerHTML = allDeadlines.length ? allDeadlines.map(d => {
+      const dueDt = new Date(d.due_date + "T00:00:00");
+      const diffDays = Math.round((dueDt - today) / 86400000);
+      let stLbl = "OK", bCls = "badge-ok";
+      if (diffDays < 0) { stLbl = "SCADUTO"; bCls = "badge-danger"; urgents.push(`${d.title} (${diffDays} gg)`); }
+      else if (diffDays <= 30) { stLbl = "IN SCADENZA"; bCls = "badge-warn"; urgents.push(`${d.title} (${diffDays} gg)`); }
+
+      return `
+        <div class="record-item">
+          <div class="rec-top">
+            <div><span class="badge ${bCls}">${stLbl}</span> <strong style="margin-left:6px;">${d.title}</strong></div>
+            <strong>${d.cost.toFixed(2)} €</strong>
+          </div>
+          <div class="rec-mid">
+            <span>Scade: <strong>${d.due_date}</strong> (${diffDays} gg)</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" onclick="renewDeadline(${d.id})">+${d.recurring_months}M</button>
+              <button class="btn btn-danger btn-sm" onclick="delDeadline(this, ${d.id})">DEL</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("") : `<div class="record-item" style="color:var(--text-muted);">Nessuna scadenza impostata.</div>`;
+
+    const banner = document.getElementById("alert-banner");
+    if (urgents.length) {
+      banner.style.display = "block";
+      banner.textContent = "ALERT SCADENZE: " + urgents.join(" • ");
+    } else {
+      banner.style.display = "none";
+    }
+
+    drawTrendCanvas(validSegs);
+  }
+
+  function drawTrendCanvas(validSegs) {
+    const canvas = document.getElementById("trend-canvas");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = "#090a0d";
+    ctx.fillRect(0, 0, W, H);
+
+    const ft = document.getElementById("chart-fuel").value;
+    const series = validSegs[ft] || [];
+
+    ctx.strokeStyle = "#1b212b";
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i++) {
+      const y = (H / 4) * i;
+      ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(W - 20, y); ctx.stroke();
+    }
+
+    if (!series.length) {
+      ctx.fillStyle = "#7c8798";
+      ctx.font = "14px monospace";
+      ctx.fillText(`INSERISCI ALMENO 2 PIENI ${ft} PER IL GRAFICO`, 24, H / 2);
+      return;
+    }
+
+    const padL = 34, padR = 34, padT = 28, padB = 28;
+    const pW = W - padL - padR, pH = H - padT - padB;
+    const kmls = series.map(s => s.km_l);
+    const prices = series.map(s => s.price);
+    const minK = Math.min(...kmls) * 0.88, maxK = Math.max(...kmls) * 1.12 || 20;
+    const minP = Math.min(...prices) * 0.9, maxP = Math.max(...prices) * 1.1 || 2;
+
+    const getX = i => series.length === 1 ? padL + pW / 2 : padL + (i / (series.length - 1)) * pW;
+    const getYK = v => padT + pH - ((v - minK) / (maxK - minK || 1)) * pH;
+    const getYP = v => padT + pH - ((v - minP) / (maxP - minP || 1)) * pH;
+
+    ctx.strokeStyle = "#10b981";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    series.forEach((s, i) => {
+      const x = getX(i), y = getYK(s.km_l);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    ctx.strokeStyle = "#00d2ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    series.forEach((s, i) => {
+      const x = getX(i), y = getYP(s.price);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    ctx.font = "13px monospace";
+    series.forEach((s, i) => {
+      const x = getX(i), yk = getYK(s.km_l);
+      ctx.fillStyle = "#10b981";
+      ctx.fillRect(x - 4, yk - 4, 8, 8);
+      ctx.fillText(s.km_l.toFixed(1), x - 14, yk - 10);
+    });
+
+    ctx.fillStyle = "#10b981";
+    ctx.fillText("■ KM/L", 20, 18);
+    ctx.fillStyle = "#00d2ff";
+    ctx.fillText("■ €/L", 110, 18);
+  }
+
+  // ============================================================================
+  // 5. CRUD OPERATIONS PER UTENTE CORRENTE
+  // ============================================================================
+  async function saveRefuel() {
+    const user = getActiveUser();
+    if (!user) return;
+    const odo = parseInt(document.getElementById("rf-odo").value, 10);
+    const liters = parseNum(document.getElementById("rf-liters").value);
+    const ppl = parseNum(document.getElementById("rf-ppl").value);
+    const tot = parseNum(document.getElementById("rf-total").value) || (liters * ppl);
+
+    if (isNaN(odo) || odo < 0 || isNaN(liters) || isNaN(ppl) || liters <= 0 || ppl <= 0) {
+      showToast("INSERISCI ODOMETRO, LITRI E PREZZO VALIDI.");
+      return;
+    }
+
+    user.refuels.push({
+      id: user.nextId++,
+      vehicle_id: activeVehicleId,
+      refuel_date: document.getElementById("rf-date").value,
+      odometer: odo,
+      fuel_type: document.getElementById("rf-type").value,
+      full_tank: document.getElementById("rf-full").value === "1",
+      liters: Math.round(liters * 100) / 100,
+      price_per_liter: Math.round(ppl * 1000) / 1000,
+      total_cost: Math.round(tot * 100) / 100,
+      station: document.getElementById("rf-station").value.trim()
+    });
+    await persistRootData();
+
+    document.getElementById("rf-liters").value = "";
+    document.getElementById("rf-total").value = "";
+    showToast("RIFORNIMENTO SALVATO.");
+    renderDashboard();
+  }
+
+  function delRefuel(btn, id) {
+    confirmTwoStep(btn, async () => {
+      const user = getActiveUser();
+      user.refuels = user.refuels.filter(r => r.id !== id);
+      await persistRootData();
+      renderDashboard();
+      showToast("RIFORNIMENTO ELIMINATO.");
+    });
+  }
+
+  async function saveMaint() {
+    const user = getActiveUser();
+    const odo = parseInt(document.getElementById("mt-odo").value || "0", 10);
+    const cost = parseNum(document.getElementById("mt-cost").value) || 0;
+    const desc = document.getElementById("mt-desc").value.trim();
+    if (!desc) { showToast("INSERISCI UNA DESCRIZIONE."); return; }
+
+    user.maintenance.push({
+      id: user.nextId++,
+      vehicle_id: activeVehicleId,
+      service_date: document.getElementById("mt-date").value,
+      odometer: odo,
+      category: document.getElementById("mt-cat").value,
+      cost: Math.round(cost * 100) / 100,
+      description: desc,
+      next_odo: parseInt(document.getElementById("mt-next").value || "0", 10),
+      workshop: document.getElementById("mt-shop").value.trim()
+    });
+    await persistRootData();
+
+    document.getElementById("mt-desc").value = "";
+    document.getElementById("mt-cost").value = "";
+    showToast("INTERVENTO SALVATO.");
+    renderDashboard();
+  }
+
+  function delMaint(btn, id) {
+    confirmTwoStep(btn, async () => {
+      const user = getActiveUser();
+      user.maintenance = user.maintenance.filter(m => m.id !== id);
+      await persistRootData();
+      renderDashboard();
+      showToast("INTERVENTO ELIMINATO.");
+    });
+  }
+
+  async function saveDeadline() {
+    const user = getActiveUser();
+    const title = document.getElementById("dl-title").value.trim();
+    const due = document.getElementById("dl-date").value;
+    if (!title || !due) { showToast("TITOLO E DATA OBBLIGATORI."); return; }
+
+    user.deadlines.push({
+      id: user.nextId++,
+      vehicle_id: activeVehicleId,
+      category: document.getElementById("dl-cat").value,
+      title,
+      due_date: due,
+      cost: Math.round((parseNum(document.getElementById("dl-cost").value) || 0) * 100) / 100,
+      recurring_months: parseInt(document.getElementById("dl-rec").value, 10)
+    });
+    await persistRootData();
+
+    document.getElementById("dl-title").value = "";
+    showToast("SCADENZA AGGIUNTA.");
+    renderDashboard();
+  }
+
+  async function renewDeadline(id) {
+    const user = getActiveUser();
+    const item = user.deadlines.find(x => x.id === id);
+    if (!item) return;
+    const [y, m, d] = item.due_date.split("-").map(Number);
+    const months = item.recurring_months || 12;
+    const targetMonth = (m - 1) + months;
+    const newY = y + Math.floor(targetMonth / 12);
+    const newM = (targetMonth % 12) + 1;
+    const maxDay = new Date(newY, newM, 0).getDate();
+    const newD = Math.min(d, maxDay);
+    item.due_date = `${newY}-${String(newM).padStart(2, "0")}-${String(newD).padStart(2, "0")}`;
+    await persistRootData();
+    showToast("RINNOVATA AL " + item.due_date);
+    renderDashboard();
+  }
+
+  function delDeadline(btn, id) {
+    confirmTwoStep(btn, async () => {
+      const user = getActiveUser();
+      user.deadlines = user.deadlines.filter(d => d.id !== id);
+      await persistRootData();
+      renderDashboard();
+      showToast("SCADENZA ELIMINATA.");
+    });
+  }
+
+  async function addVehicle() {
+    const user = getActiveUser();
+    const name = document.getElementById("vh-name").value.trim();
+    if (!name) { showToast("INSERISCI IL MODELLO."); return; }
+    const newId = user.nextId++;
+    user.vehicles.push({
+      id: newId,
+      name,
+      plate: document.getElementById("vh-plate").value.trim().toUpperCase(),
+      initial_odo: parseInt(document.getElementById("vh-odo").value || "0", 10)
+    });
+    await persistRootData();
+    activeVehicleId = newId;
+    document.getElementById("vh-name").value = "";
+    document.getElementById("vh-plate").value = "";
+    syncAllUI();
+    showToast("VEICOLO AGGIUNTO.");
+  }
+
+  function deleteVehicle(btn, id) {
+    const user = getActiveUser();
+    if (user.vehicles.length <= 1) {
+      showToast("DEVE RIMANERE ALMENO UN VEICOLO.");
+      return;
+    }
+    confirmTwoStep(btn, async () => {
+      user.vehicles = user.vehicles.filter(v => v.id !== id);
+      user.refuels = user.refuels.filter(r => r.vehicle_id !== id);
+      user.maintenance = user.maintenance.filter(m => m.vehicle_id !== id);
+      user.deadlines = user.deadlines.filter(d => d.vehicle_id !== id);
+      await persistRootData();
+      syncAllUI();
+      showToast("VEICOLO ELIMINATO.");
+    });
+  }
+
+  // ============================================================================
+  // 6. BACKUP & RESTORE JSON PROFILO CORRENTE
+  // ============================================================================
+  function exportBackupJson() {
+    const user = getActiveUser();
+    if (!user) return;
+    const payload = {
+      exported_at: new Date().toISOString(),
+      user
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const safeName = user.name.replace(/[^a-zA-Z0-9_-]/g, "_");
+    a.download = `FUEL_LOG_${safeName}_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("BACKUP PROFILO ESPORTATO.");
+  }
+
+  async function importBackupJson(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    try {
+      const txt = await file.text();
+      const data = JSON.parse(txt);
+      const importedUser = data.user || (Array.isArray(data.vehicles) ? {
+        id: Date.now(),
+        name: "Profilo Importato",
+        nextId: data.nextId || 100,
+        vehicles: data.vehicles,
+        refuels: data.refuels || [],
+        maintenance: data.maintenance || [],
+        deadlines: data.deadlines || []
+      } : null);
+
+      if (!importedUser || !Array.isArray(importedUser.vehicles)) {
+        showToast("FILE JSON NON VALIDO.");
+        return;
+      }
+
+      const curUser = getActiveUser();
+      if (curUser) {
+        curUser.nextId = importedUser.nextId || curUser.nextId;
+        curUser.vehicles = importedUser.vehicles;
+        curUser.refuels = importedUser.refuels || [];
+        curUser.maintenance = importedUser.maintenance || [];
+        curUser.deadlines = importedUser.deadlines || [];
+      }
+      await persistRootData();
+      activeVehicleId = null;
+      syncAllUI();
+      showToast("BACKUP RIPRISTINATO NEL PROFILO.");
+    } catch (e) {
+      showToast("ERRORE LETTURA FILE.");
+    }
+    ev.target.value = "";
+  }
+
+  // ============================================================================
+  // 7. SERVICE WORKER & INIT
+  // ============================================================================
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  (async function initApp() {
+    const today = new Date().toISOString().split("T")[0];
+    document.getElementById("rf-date").value = today;
+    document.getElementById("mt-date").value = today;
+    document.getElementById("dl-date").value = today;
+
+    await openIDB();
+    await loadRootData();
+
+    if (!rootData.users.length) {
+      openUserModal(true);
+    } else {
+      syncAllUI();
+    }
+  })();
+</script>
+</body>
+</html>

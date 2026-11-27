@@ -1,0 +1,10 @@
+{
+  "name": "FUEL.LOG // Family Garage & Bifuel Tracker",
+  "short_name": "FUEL.LOG",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090a0d",
+  "theme_color": "#090a0d",
+  "orientation": "portrait"
+}
