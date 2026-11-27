@@ -42,29 +42,37 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  html, body {
+html, body {
     background: var(--bg-base);
     color: var(--text-main);
     font-family: var(--font-sans);
     font-size: 14px;
+    width: 100%;
     height: 100%;
+    margin: 0;
+    padding: 0;
     overflow: hidden;
     overscroll-behavior: none;
+    position: fixed;
+    inset: 0;
   }
 
   .app-shell {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     display: flex;
     flex-direction: column;
-    height: 100dvh;
+    background: var(--bg-base);
     padding-left: var(--safe-left);
     padding-right: var(--safe-right);
   }
 
-  /* TOPBAR CALIBRATA PER DYNAMIC ISLAND / NOTCH */
   .topbar {
     background: var(--bg-panel);
     border-bottom: 1px solid var(--border);
-    padding: calc(max(var(--safe-top), 12px) + 6px) 12px 10px;
+    padding: calc(var(--safe-top) + 8px) 12px 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -358,7 +366,7 @@
   .bottom-nav {
     background: var(--bg-panel);
     border-top: 1px solid var(--border);
-    padding-bottom: max(var(--safe-bottom), 6px);
+    padding-bottom: calc(var(--safe-bottom) + 4px);
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     flex-shrink: 0;
